@@ -50,10 +50,11 @@ passes for the rest of the session.
 
 ## Requirements
 
-The library only turns itself on for the setup I could test. Everywhere else,
-it stays off and the game runs as usual.
+By default, the library only turns itself on for the setup I could test.
+Everywhere else, it stays off and the game runs as usual.
 
-- Apple M1 Max
+- Apple M1 Max (other Apple Silicon chips are untested; see
+  [below](#other-apple-silicon-chips))
 - Path of Exile 2 from Steam, installed in the default Steam library
 - game client 1.0.0cc (Steam build 27491293, 18 December 2026)
 - macOS 13 or later (I run 26.6)
@@ -90,9 +91,30 @@ output:
 - `TownMetal inactive, client mismatch`: the game build isn't supported, or
   the game wasn't started by Steam from its default library. The library did
   nothing.
-- `TownMetal unavailable`: this chip isn't supported. The library did nothing.
+- `TownMetal unavailable`: the chip isn't an M1 Max and `--any-chip` wasn't
+  used (see the next section), or a start-up check failed. The library did
+  nothing.
 - `TownMetal ready fast=0`: `independent.allow` is missing or damaged, so
   nothing runs concurrently.
+
+## Other Apple Silicon chips
+
+I only have an M1 Max, so by default that is still the only chip the library
+turns itself on for. Nothing in the library is specific to that chip, though.
+As far as I can tell, the game client and its shaders are the same on every
+Apple Silicon Mac, and the library finds the Metal classes it needs at run
+time. I expect it to work on other M-series chips, but I haven't been able to
+test that.
+
+To try it on another chip, add `--any-chip` to the launch line:
+
+    /bin/sh /Users/Shared/poe2-mac-fps-patch/run.sh --any-chip %command%
+
+`last-run.log` then has the line `TownMetal experimental, untested GPU:`
+followed by the name of your chip, and then the usual lines. It may help, do
+nothing, or crash the game. If you try it, please open an issue and tell me
+which chip you have, what the log says, and how the frame rate changed, good or
+bad.
 
 ## Uninstall
 
@@ -137,8 +159,8 @@ This requires `llvm-dis` from Homebrew LLVM. For `--shipped`, it also needs an
 Oodle decoder at `tools/libooz.dylib` (I use the open-source ooz; see
 `bundles.py`).
 
-For another game build or another chip, change `supportsClient` and `prepare`
-in `TownMetal.mm`.
+For another game build or chip, change `supportsClient` and `chipAllowed` in
+`TownMetal.mm`.
 
 ## License
 

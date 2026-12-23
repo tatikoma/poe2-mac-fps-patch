@@ -3,6 +3,8 @@
 # option
 #     /bin/sh /Users/Shared/poe2-mac-fps-patch/run.sh %command%
 # If anything is not as expected, the game starts without the fix.
+# With --any-chip in that line the library may also switch on for an Apple
+# Silicon chip other than the M1 Max it was tested on.
 
 # The game gets only this library; the helper programs below get no inserted
 # libraries. Some of them cannot start with the libraries Steam puts in this
@@ -16,6 +18,18 @@ esac
 here=$(cd "$here" 2>/dev/null && pwd -P)
 library=$here/TownMetal.dylib
 log=$here/last-run.log
+
+# --any-chip is for this script, not for the game: take it out of the arguments.
+unset POE2_TOWN_METAL_ANY_CHIP
+any=
+for arg do
+    shift
+    if [ "$arg" = --any-chip ]; then
+        any=1
+    else
+        set -- "$@" "$arg"
+    fi
+done
 
 # Steam hands over the game's .app bundle, or its executable, and the arguments.
 if [ $# -eq 0 ]; then
@@ -49,6 +63,12 @@ fi
 # it, so record its absence in the log.
 if [ "${SteamAppId:-}" != 2694490 ]; then
     echo "run.sh: not started by Steam as Path of Exile 2 (SteamAppId is ${SteamAppId:-not set}). The fix stays off." >>"$log"
+fi
+
+if [ -n "$any" ]; then
+    echo "run.sh: --any-chip given. Chips other than the M1 Max are allowed, untested." >>"$log"
+    POE2_TOWN_METAL_ANY_CHIP=1
+    export POE2_TOWN_METAL_ANY_CHIP
 fi
 
 if [ -z "$here" ] || [ ! -f "$library" ]; then

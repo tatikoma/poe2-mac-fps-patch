@@ -12,7 +12,8 @@
 //        (DYLD_INSERT_LIBRARIES) and POE2_TOWN_METAL=fast. The module reads
 //        the proven shader list, independent.allow, from the library's folder.
 //        It enables itself only for the client build, launch context, and GPU
-//        it was verified with (see rightBuild and prepare below).
+//        it was verified with (see rightBuild and chipAllowed below). With
+//        run.sh --any-chip, it also accepts other Apple Silicon GPUs.
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
 #import <objc/runtime.h>
@@ -55,8 +56,18 @@ static bool rightBuild() {
        supportsClient(app.executablePath.fileSystemRepresentation);
 }
 
+// The M1 Max is the chip this was tested on. Any other Apple Silicon GPU counts
+// only if the launch asked for it (run.sh --any-chip), and is untested.
+static bool chipAllowed(NSString *name) {
+    if ([name isEqualToString:@"Apple M1 Max"]) return true;
+    const char *any=getenv("POE2_TOWN_METAL_ANY_CHIP");
+    if (!any || strcmp(any,"1") || ![name hasPrefix:@"Apple M"]) return false;
+    fprintf(stderr,"TownMetal experimental, untested GPU: %s\n",name.UTF8String);
+    return true;
+}
+
 static bool prepare(id<MTLDevice> d,NSString *list) {
-    if (!d || ![d.name isEqualToString:@"Apple M1 Max"]) return false;
+    if (!d || !chipAllowed(d.name)) return false;
     auto q=[d newCommandQueue];
     id<MTLCommandBuffer> cb=[q commandBuffer];
     Class command=object_getClass(cb);
